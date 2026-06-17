@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delta Point Calculator — Nifty Index ⇄ Option</title>
+<style>
+  :root{
+    --bg:#0B0D11;
+    --surface:#14171D;
+    --surface-2:#1B1F27;
+    --border:#262B35;
+    --text:#E7E9ED;
+    --muted:#8A92A3;
+    --green:#00D67A;
+    --green-dim:rgba(0,214,122,0.12);
+    --amber:#FFB020;
+    --amber-dim:rgba(255,176,32,0.12);
+    --red:#FF4757;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',system-ui,-apple-system,sans-serif;
+    min-height:100vh;
+    padding:32px 16px 60px;
+  }
+  .wrap{max-width:980px;margin:0 auto;}
+
+  header{margin-bottom:36px;text-align:center;}
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    color:var(--green);
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    margin-bottom:10px;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:pulse 1.8s infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.35;}}
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:clamp(26px,4vw,38px);
+    font-weight:600;
+    margin:0 0 8px;
+    letter-spacing:-0.01em;
+  }
+  header p{color:var(--muted);font-size:14.5px;max-width:560px;margin:0 auto;line-height:1.5;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media (max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:26px 24px 24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .card::before{
+    content:'';
+    position:absolute;left:0;top:0;bottom:0;width:3px;
+  }
+  .card.idx::before{background:var(--green);}
+  .card.opt::before{background:var(--amber);}
+
+  .card-tag{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+  .card h2{
+    font-family:'Space Grotesk',sans-serif;
+    font-size:19px;
+    font-weight:600;
+    margin:0 0 18px;
+  }
+  .card.idx h2{color:var(--green);}
+  .card.opt h2{color:var(--amber);}
+
+  label{
+    display:block;
+    font-size:12.5px;
+    color:var(--muted);
+    margin-bottom:6px;
+    margin-top:16px;
+  }
+  label:first-of-type{margin-top:0;}
+
+  .input-row{position:relative;}
+  input[type="number"]{
+    width:100%;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:12px 14px;
+    color:var(--text);
+    font-family:'JetBrains Mono',monospace;
+    font-size:16px;
+    outline:none;
+    transition:border-color 0.15s;
+  }
+  input[type="number"]:focus{border-color:var(--green);}
+  .card.opt input[type="number"]:focus{border-color:var(--amber);}
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+
+  .delta-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:16px;
+  }
+  .delta-row input[type="range"]{
+    flex:1;
+    accent-color:var(--green);
+    height:4px;
+  }
+  .card.opt .delta-row input[type="range"]{accent-color:var(--amber);}
+  .delta-val{
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px;
+    width:48px;
+    text-align:right;
+    color:var(--text);
+  }
+
+  .result{
+    margin-top:22px;
+    background:var(--green-dim);
+    border:1px solid rgba(0,214,122,0.3);
+    border-radius:10px;
+    padding:16px 18px;
+  }
+  .card.opt .result{background:var(--amber-dim);border-color:rgba(255,176,32,0.3);}
+  .result-label{
+    font-size:12px;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+  .result-value{
+    font-family:'JetBrains Mono',monospace;
+    font-size:30px;
+    font-weight:700;
+    color:var(--green);
+    line-height:1.1;
+  }
+  .card.opt .result-value{color:var(--amber);}
+  .result-sub{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:6px;
+    font-family:'JetBrains Mono',monospace;
+  }
+
+  .ratio-bar{
+    margin-top:14px;
+    height:6px;
+    background:var(--surface-2);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .ratio-fill{
+    height:100%;
+    background:var(--green);
+    border-radius:4px;
+    transition:width 0.2s ease;
+  }
+  .card.opt .ratio-fill{background:var(--amber);}
+
+  .lot-toggle{
+    margin-top:18px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12.5px;
+    color:var(--muted);
+    cursor:pointer;
+    user-select:none;
+  }
+  .lot-toggle input{accent-color:var(--green);cursor:pointer;}
+  .lot-box{
+    display:none;
+    margin-top:10px;
+  }
+  .lot-box.show{display:block;}
+
+  footer{
+    margin-top:36px;
+    text-align:center;
+    font-size:12px;
+    color:var(--muted);
+    line-height:1.6;
+    max-width:640px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+  footer strong{color:var(--text);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow"><span class="dot"></span>live calc</div>
+    <h1>Delta Point Calculator</h1>
+    <p>Convert between Nifty index movement and option premium movement using delta — both directions, updated as you type.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- INDEX -> OPTION -->
+    <div class="card idx">
+      <div class="card-tag">Index → Option</div>
+      <h2>Index moves, option follows</h2>
+
+      <label for="idx-target">Nifty target move (points)</label>
+      <div class="input-row">
+        <input type="number" id="idx-target" placeholder="e.g. 55" value="55">
+      </div>
+
+      <label for="idx-delta">Option delta</label>
+      <div class="delta-row">
+        <input type="range" id="idx-delta" min="0" max="1" step="0.01" value="0.71">
+        <span class="delta-val" id="idx-delta-val">0.71</span>
+      </div>
+      <div class="ratio-bar"><div class="ratio-fill" id="idx-ratio-fill" style="width:71%"></div></div>
+
+      <div class="result">
+        <div class="result-label">Expected option move</div>
+        <div class="result-value" id="idx-result">39.05 pts</div>
+        <div class="result-sub" id="idx-formula">55 × 0.71 = 39.05</div>
+      </div>
+
+      <label class="lot-toggle">
+        <input type="checkbox" id="idx-lot-check">
+        Convert to ₹ using lot size
+      </label>
+      <div class="lot-box" id="idx-lot-box">
+        <label for="idx-lot">Lot size</label>
+        <div class="input-row">
+          <input type="number" id="idx-lot" placeholder="e.g. 75" value="75">
+        </div>
+      </div>
+    </div>
+
+    <!-- OPTION -> INDEX -->
+    <div class="card opt">
+      <div class="card-tag">Option → Index</div>
+      <h2>Option target, index required</h2>
+
+      <label for="opt-target">Option target move (points)</label>
+      <div class="input-row">
+        <input type="number" id="opt-target" placeholder="e.g. 40" value="40">
+      </div>
+
+      <label for="opt-delta">Option delta</label>
+      <div class="delta-row">
+        <input type="range" id="opt-delta" min="0.01" max="1" step="0.01" value="0.71">
+        <span class="delta-val" id="opt-delta-val">0.71</span>
+      </div>
+      <div class="ratio-bar"><div class="ratio-fill" id="opt-ratio-fill" style="width:71%"></div></div>
+
+      <div class="result">
+        <div class="result-label">Index move required</div>
+        <div class="result-value" id="opt-result">56.34 pts</div>
+        <div class="result-sub" id="opt-formula">40 ÷ 0.71 = 56.34</div>
+      </div>
+
+      <label class="lot-toggle">
+        <input type="checkbox" id="opt-lot-check">
+        Convert to ₹ using lot size
+      </label>
+      <div class="lot-box" id="opt-lot-box">
+        <label for="opt-lot">Lot size</label>
+        <div class="input-row">
+          <input type="number" id="opt-lot" placeholder="e.g. 75" value="75">
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Calculations assume <strong>delta stays constant</strong> over the move — a linear approximation. In reality, delta itself shifts as the underlying moves (gamma), and option price is also affected by time decay (theta) and changes in implied volatility. Treat these numbers as a quick estimate, not a guaranteed outcome.
+  </footer>
+
+</div>
+
+<script>
+  function fmt(n){
+    if(!isFinite(n)) return '—';
+    return n.toFixed(2);
+  }
+
+  // INDEX -> OPTION
+  const idxTarget = document.getElementById('idx-target');
+  const idxDelta = document.getElementById('idx-delta');
+  const idxDeltaVal = document.getElementById('idx-delta-val');
+  const idxResult = document.getElementById('idx-result');
+  const idxFormula = document.getElementById('idx-formula');
+  const idxRatioFill = document.getElementById('idx-ratio-fill');
+  const idxLotCheck = document.getElementById('idx-lot-check');
+  const idxLotBox = document.getElementById('idx-lot-box');
+  const idxLot = document.getElementById('idx-lot');
+
+  function calcIdx(){
+    const t = parseFloat(idxTarget.value) || 0;
+    const d = parseFloat(idxDelta.value) || 0;
+    idxDeltaVal.textContent = d.toFixed(2);
+    idxRatioFill.style.width = (d*100) + '%';
+    const points = t * d;
+    idxFormula.textContent = `${t} × ${d.toFixed(2)} = ${fmt(points)}`;
+    if(idxLotCheck.checked){
+      const lot = parseFloat(idxLot.value) || 0;
+      idxResult.textContent = '₹' + fmt(points*lot);
+    } else {
+      idxResult.textContent = fmt(points) + ' pts';
+    }
+  }
+  [idxTarget, idxDelta, idxLot].forEach(el => el.addEventListener('input', calcIdx));
+  idxLotCheck.addEventListener('change', () => {
+    idxLotBox.classList.toggle('show', idxLotCheck.checked);
+    calcIdx();
+  });
+
+  // OPTION -> INDEX
+  const optTarget = document.getElementById('opt-target');
+  const optDelta = document.getElementById('opt-delta');
+  const optDeltaVal = document.getElementById('opt-delta-val');
+  const optResult = document.getElementById('opt-result');
+  const optFormula = document.getElementById('opt-formula');
+  const optRatioFill = document.getElementById('opt-ratio-fill');
+  const optLotCheck = document.getElementById('opt-lot-check');
+  const optLotBox = document.getElementById('opt-lot-box');
+  const optLot = document.getElementById('opt-lot');
+
+  function calcOpt(){
+    const t = parseFloat(optTarget.value) || 0;
+    const d = parseFloat(optDelta.value) || 0.0001;
+    optDeltaVal.textContent = d.toFixed(2);
+    optRatioFill.style.width = (d*100) + '%';
+    const points = t / d;
+    optFormula.textContent = `${t} ÷ ${d.toFixed(2)} = ${fmt(points)}`;
+    if(optLotCheck.checked){
+      const lot = parseFloat(optLot.value) || 0;
+      optResult.textContent = fmt(points) + ' pts (₹' + fmt(t*lot) + ' target)';
+    } else {
+      optResult.textContent = fmt(points) + ' pts';
+    }
+  }
+  [optTarget, optDelta, optLot].forEach(el => el.addEventListener('input', calcOpt));
+  optLotCheck.addEventListener('change', () => {
+    optLotBox.classList.toggle('show', optLotCheck.checked);
+    calcOpt();
+  });
+
+  calcIdx();
+  calcOpt();
+</script>
+</body>
+</html>
